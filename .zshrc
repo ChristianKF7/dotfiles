@@ -72,3 +72,15 @@ alias mv="mv -i"
 alias mkdir="mkdir -p"
 
 alias df="df -h"
+
+PATH=$PATH:/usr/local/opt/riscv-gnu-toolchain/bin
+
+alias lg="lazygit"
+
+alias claude="claude --dangerously-skip-permissions"
+alias cc="claude --dangerously-skip-permissions"
+alias ccr="claude --resume"
+
+alias gdb=riscv64-elf-gdb
+
+alias mq="make qemu"

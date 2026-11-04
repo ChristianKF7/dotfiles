@@ -2,7 +2,7 @@
 [user]
 # Please adapt and uncomment the following lines:
 	name = ChristianKF7
-	email = ckf@mit.edu
+	email = christiankfletcher@gmail.com
 	name = Christian
 [filter "lfs"]
 	clean = git-lfs clean -- %f
