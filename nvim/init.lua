@@ -96,7 +96,24 @@ vim.keymap.set("n", "<leader>fb", builtin.buffers, {})
 vim.keymap.set("n", "<leader><leader>", builtin.oldfiles, { desc = "Recent files" })
 
 
-vim.lsp.enable({ "ts_ls", "pyright", "clangd" })
+-- Rust: lint with clippy on save
+vim.lsp.config("rust_analyzer", {
+  settings = {
+    ["rust-analyzer"] = {
+      check = { command = "clippy" },
+    },
+  },
+})
+
+vim.lsp.enable({ "ts_ls", "pyright", "clangd", "rust_analyzer" })
+
+-- Rust: rustfmt on save
+vim.api.nvim_create_autocmd("BufWritePre", {
+  pattern = "*.rs",
+  callback = function(args)
+    vim.lsp.buf.format({ bufnr = args.buf, name = "rust_analyzer", timeout_ms = 2000 })
+  end,
+})
 
 -- LSP keymaps (VSCode-style navigation), set only in buffers with an active LSP client
 vim.api.nvim_create_autocmd("LspAttach", {
@@ -157,6 +174,60 @@ local dap = require("dap")
 local dapui = require("dapui")
 
 require("dap-python").setup(vim.fn.expand("~/.local/share/nvim-debugpy/bin/python"))
+
+-- Rust: debug with the lldb-dap that ships with Xcode Command Line Tools
+dap.adapters.lldb = {
+  type = "executable",
+  command = vim.fn.exepath("lldb-dap") ~= "" and vim.fn.exepath("lldb-dap")
+    or "/Library/Developer/CommandLineTools/usr/bin/lldb-dap",
+  name = "lldb",
+}
+
+-- build the project, then return the path of the binary to debug
+local function cargo_build_binary()
+  local out = vim.system(
+    { "cargo", "build", "--message-format=json-render-diagnostics" },
+    { text = true, cwd = vim.fs.root(0, "Cargo.toml") }
+  ):wait()
+  if out.code ~= 0 then
+    vim.notify(out.stderr, vim.log.levels.ERROR)
+    return dap.ABORT
+  end
+  local bins = {}
+  for line in out.stdout:gmatch("[^\n]+") do
+    local ok, msg = pcall(vim.json.decode, line)
+    if ok and msg.reason == "compiler-artifact" and type(msg.executable) == "string" then
+      table.insert(bins, msg.executable)
+    end
+  end
+  if #bins == 0 then
+    vim.notify("cargo build produced no binary to debug", vim.log.levels.WARN)
+    return dap.ABORT
+  end
+  if #bins == 1 then
+    return bins[1]
+  end
+  return require("dap.ui").pick_one(bins, "Binary: ", function(b)
+    return vim.fs.basename(b)
+  end) or dap.ABORT
+end
+
+dap.configurations.rust = {
+  {
+    name = "Build and debug",
+    type = "lldb",
+    request = "launch",
+    program = cargo_build_binary,
+    cwd = function()
+      return vim.fs.root(0, "Cargo.toml")
+    end,
+    -- show String, Vec, etc. as values instead of raw structs
+    initCommands = function()
+      local sysroot = vim.trim(vim.fn.system({ "rustc", "--print", "sysroot" }))
+      return { 'command script import "' .. sysroot .. '/lib/rustlib/etc/lldb_lookup.py"' }
+    end,
+  },
+}
 
 dapui.setup()
 

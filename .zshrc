@@ -84,3 +84,8 @@ alias ccr="claude --resume"
 alias gdb=riscv64-elf-gdb
 
 alias mq="make qemu"
+
+alias sshn="ssh cs144@192.168.64.3"
+
+# Start the CS144 VM in UTM (then: ssh cs144@192.168.64.3)
+alias bootn='/Applications/UTM.app/Contents/MacOS/utmctl start "CS144 2026 ARM GNU/Linux VM"'
