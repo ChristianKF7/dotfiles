@@ -115,6 +115,17 @@ vim.api.nvim_create_autocmd("BufWritePre", {
   end,
 })
 
+-- C/C++: clang-format on save, only in projects with a .clang-format file
+-- (so files elsewhere aren't reformatted to clangd's default style)
+vim.api.nvim_create_autocmd("BufWritePre", {
+  pattern = { "*.c", "*.h", "*.cc", "*.hh", "*.cpp", "*.hpp" },
+  callback = function(args)
+    if vim.fs.root(args.buf, ".clang-format") then
+      vim.lsp.buf.format({ bufnr = args.buf, name = "clangd", timeout_ms = 2000 })
+    end
+  end,
+})
+
 -- LSP keymaps (VSCode-style navigation), set only in buffers with an active LSP client
 vim.api.nvim_create_autocmd("LspAttach", {
   callback = function(args)
@@ -160,6 +171,15 @@ vim.opt.signcolumn = "yes"
 vim.opt.tabstop = 4
 vim.opt.shiftwidth = 4
 vim.opt.expandtab = true
+
+-- C/C++: 2-space indent (matches CS144's Mozilla clang-format style)
+vim.api.nvim_create_autocmd("FileType", {
+  pattern = { "c", "cpp" },
+  callback = function()
+    vim.opt_local.tabstop = 2
+    vim.opt_local.shiftwidth = 2
+  end,
+})
 
 -- VS Code-ish explorer toggle
 vim.keymap.set("n", "<leader>e", ":NvimTreeToggle<CR>")
